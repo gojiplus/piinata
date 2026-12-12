@@ -29,9 +29,9 @@ repository's past, and stays tracked until removed with
 }
 \examples{
 \dontshow{if (nzchar(Sys.which("git"))) withAutoprint(\{ # examplesIf}
-project <- file.path(tempdir(), "survey_project")
+project <- tempfile("survey project ")
 dir.create(project)
-system2("git", c("init", "-q", project))
+system2("git", c("init", "-q", shQuote(project)))
 write.csv(
   data.frame(email = paste0("person", 1:20, "@example.org")),
   file.path(project, "survey.csv"),

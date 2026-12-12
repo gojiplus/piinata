@@ -65,3 +65,15 @@ test_that("the repository root does not depend on how git prints paths", {
   ignored <- suppressMessages(pii_ignore_originals(report))
   expect_equal(ignored$action, c("added", "added"))
 })
+
+test_that("a bare repository has no working tree to protect", {
+  skip_if(!nzchar(Sys.which("git")), "git is not installed")
+  dir <- withr::local_tempdir()
+  git_in(dir, "init", "-q", "--bare")
+  path <- file.path(dir, "survey.csv")
+  readr::write_csv(people(), path, na = "")
+  report <- suppressMessages(pii_redact_files(path))
+  ignored <- suppressMessages(pii_ignore_originals(report))
+  expect_equal(ignored$action, "not in a git repository")
+  expect_false(fs::file_exists(file.path(dir, ".gitignore")))
+})

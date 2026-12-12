@@ -14,11 +14,11 @@ git <- function(root, ...) {
 # MSYS prints --show-toplevel as /d/temp/..., which R on Windows cannot open.
 git_root <- function(path) {
   dir <- fs::path_dir(path)
-  found <- git(dir, "rev-parse", "--show-cdup")
-  if (!found$ok || length(found$out) > 1L) {
+  found <- git(dir, "rev-parse", "--is-inside-work-tree", "--show-cdup")
+  if (!found$ok || !identical(found$out[1], "true") || length(found$out) > 2L) {
     return(NA_character_)
   }
-  up <- if (length(found$out) == 0L) "" else found$out
+  up <- if (length(found$out) == 1L) "" else found$out[2]
   as.character(fs::path_real(file.path(dir, up)))
 }
 
@@ -51,9 +51,9 @@ is_ignored <- function(root, relative) {
 #'   `detail`.
 #' @export
 #' @examplesIf nzchar(Sys.which("git"))
-#' project <- file.path(tempdir(), "survey_project")
+#' project <- tempfile("survey project ")
 #' dir.create(project)
-#' system2("git", c("init", "-q", project))
+#' system2("git", c("init", "-q", shQuote(project)))
 #' write.csv(
 #'   data.frame(email = paste0("person", 1:20, "@example.org")),
 #'   file.path(project, "survey.csv"),
