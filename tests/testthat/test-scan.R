@@ -265,3 +265,51 @@ test_that("digits inside web addresses are not phone numbers", {
   expect_false("phone" %in% pii_scan(data.frame(q1 = urls), config = pii_config("none.yml"))$type)
   expect_true(!is.na(matched("call 98765 43210 or see https://x.org/1/2345/6789", "phone")))
 })
+
+test_that("a rejected candidate cannot hide later phones from redaction", {
+  note <- "Order 1234567890123456 then call +1 415 555 0123 or +44 20 7946 0123"
+  data <- data.frame(q = c(note, note, "There is no number here", NA))
+  findings <- pii_scan(data)
+  phone <- findings[findings$type == "phone", ]
+  expect_equal(phone$n, 2L)
+  expect_equal(phone$share, 2 / 3)
+  expect_equal(
+    pii_redact(data, findings)$q,
+    c(rep("Order 1234567890123456 then call <PHONE> or <PHONE>", 2),
+      "There is no number here", NA)
+  )
+})
+
+test_that("numbering plans judge later phones and give each cell one vote", {
+  skip_if_not_installed("dialtone")
+  notes <- sprintf("Ref 0123456789 then call 9876543210 or 9876543211 about item %d", 1:30)
+  grade <- function(n) phone_grade_in(data.frame(q = notes[seq_len(n)]), with_regions("IN"))
+  expect_equal(grade(29), "medium")
+  expect_equal(grade(30), "high")
+})
+
+test_that("a bad checksum cannot hide later cards", {
+  skip_if_not_installed("idcheck")
+  skip_if_not("intl_payment_card" %in% idcheck::id_schemes()$scheme)
+  note <- "Ref 1234567890123456 then pay with 4111111111111111 or 5555555555554444"
+  data <- data.frame(q = c(note, "There is no number here"))
+  findings <- pii_scan(data)
+  cards <- findings[findings$type == "financial_account", ]
+  expect_equal(cards$n, 1L)
+  expect_equal(cards$share, 0.5)
+  expect_equal(
+    pii_redact(data, findings)$q[1],
+    "Ref 1234567890123456 then pay with <FINANCIAL_ACCOUNT> or <FINANCIAL_ACCOUNT>"
+  )
+})
+
+test_that("an invalid IPv4 address cannot hide later addresses", {
+  note <- "Ref 999.999.999.999 then see 192.168.10.1 or 10.0.0.1"
+  data <- data.frame(q = c(note, "There is no number here"))
+  findings <- pii_scan(data)
+  expect_equal(findings$n[findings$type == "ip_address"], 1L)
+  expect_equal(
+    pii_redact(data, findings)$q[1],
+    "Ref 999.999.999.999 then see <IP_ADDRESS> or <IP_ADDRESS>"
+  )
+})

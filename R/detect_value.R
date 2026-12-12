@@ -23,44 +23,55 @@ is_phone_like <- function(candidate) {
   long_enough & !dated & !dotted & !years
 }
 
-# Each detector sees the distinct values of a field and how often each occurs,
-# so a coded column with a million rows costs as much as its handful of codes.
-matched <- function(values, type) {
-  if (length(values) == 0L) {
-    return(character())
+valid_cards <- function(x) {
+  if (!rlang::is_installed("idcheck") ||
+        !"intl_payment_card" %in% idcheck::id_schemes()$scheme) {
+    return(rep(FALSE, length(x)))
   }
-  switch(type,
-    email = stringr::str_extract(values, patterns$email),
-    financial_account = {
-      candidate <- stringr::str_extract(values, patterns$card)
-      cards <- rlang::is_installed("idcheck") &&
-        "intl_payment_card" %in% idcheck::id_schemes()$scheme
-      if (cards) {
-        valid <- idcheck::id_valid(ifelse(is.na(candidate), "", candidate), "intl_payment_card")
-        ifelse(valid, candidate, NA_character_)
-      } else {
-        rep(NA_character_, length(values))
-      }
-    },
-    phone = {
-      # Digits in a web address are paths and ids, not phone numbers:
-      # "//cdn.shopify.com/s/files/1/0077/2888/9892/...". Nor are the digits
-      # of a card number.
-      outside <- stringr::str_replace_all(values, "(?i)(?:https?:)?//\\S+|\\bwww\\.\\S+", " ")
-      cards <- matched(outside, "financial_account")
-      has_card <- !is.na(cards)
-      outside[has_card] <- stringr::str_replace_all(
-        outside[has_card], stringr::fixed(cards[has_card]), " "
-      )
-      candidate <- stringr::str_extract(outside, patterns$phone)
-      ifelse(is_phone_like(candidate), candidate, NA_character_)
-    },
-    ip_address = {
-      candidate <- stringr::str_extract(values, patterns$ipv4)
-      valid <- !is.na(suppressWarnings(ipaddress::ip_address(candidate)))
-      ifelse(valid, candidate, NA_character_)
-    }
+  idcheck::id_valid(x, "intl_payment_card") %in% TRUE
+}
+
+matched <- function(values, type) {
+  match_cells(values, type)$hit
+}
+
+# Validate in one batch, keeping the source cell of each candidate. A cell
+# contributes its frequency once, even if it contains several valid numbers.
+match_cells <- function(values, type, regions = character()) {
+  judged <- rep(NA, length(values))
+  if (type == "email") {
+    return(list(hit = stringr::str_extract(values, patterns$email), judged = judged))
+  }
+  if (type == "phone") {
+    # Exclude web paths and every verified card before looking for phones.
+    values <- stringr::str_replace_all(values, "(?i)(?:https?:)?//\\S+|\\bwww\\.\\S+", " ")
+    values <- stringr::str_replace_all(values, patterns$card, function(x) {
+      x[valid_cards(x)] <- " "
+      x
+    })
+  }
+  candidates <- stringr::str_extract_all(values, span_patterns[[type]])
+  cell <- rep.int(seq_along(values), lengths(candidates))
+  x <- unlist(candidates, use.names = FALSE)
+  if (!length(x)) {
+    return(list(hit = rep(NA_character_, length(values)), judged = judged))
+  }
+  keep <- switch(type,
+    financial_account = valid_cards(x),
+    ip_address = !is.na(suppressWarnings(ipaddress::ip_address(x))),
+    phone = is_phone_like(x)
   )
+  keep <- which(keep)
+  if (type == "phone") {
+    verdict <- judge_phones(x[keep], regions)
+    # A valid phone outweighs a rejection. Unjudged numbers still match
+    # by shape but do not supply evidence for a confidence upgrade.
+    judged[cell[keep[verdict %in% FALSE]]] <- FALSE
+    judged[cell[keep[verdict %in% TRUE]]] <- TRUE
+    keep <- keep[!(verdict %in% FALSE)]
+  }
+  first <- match(seq_along(values), cell[keep])
+  list(hit = x[keep][first], judged = judged)
 }
 
 # Most ten-digit numbers are assignable phone numbers somewhere, so digits
@@ -119,9 +130,9 @@ detect_patterns <- function(values, weight, free, types = c("email", "phone", "i
   total <- sum(weight)
   threshold <- if (free) 1 else max(5, 0.05 * total)
   for (type in types) {
-    hit <- matched(values, type)
-    judged <- if (type == "phone") judge_phones(hit, regions) else rep(NA, length(hit))
-    hit[judged %in% FALSE] <- NA_character_
+    matches <- match_cells(values, type, regions)
+    hit <- matches$hit
+    judged <- matches$judged
     n <- sum(weight[!is.na(hit)])
     if (n >= threshold) {
       confidence <- if (type == "phone") {

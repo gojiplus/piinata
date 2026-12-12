@@ -18,6 +18,9 @@ The name: hit a file and see what personal data falls out.
 
 ## Installation
 
+Once piinata is available on CRAN, install it with
+`install.packages("piinata")`. To install the development version from GitHub, run
+
 ``` r
 # install.packages("pak")
 pak::pak("gojiplus/piinata")
@@ -157,13 +160,16 @@ reported as unsupported with a note to save them as docx.
   named-entity model (Python, through reticulate) takes a second look at
   columns the rules leave uncertain, and tells person names from place
   names.
-- **Identity and account numbers:** Aadhaar, GSTIN, PAN, voter id and
-  passport numbers, US Social Security and UK NHS numbers, and payment card
-  numbers, when the [idcheck](https://github.com/gojiplus/idcheck) package
-  is installed; IBANs, MAC addresses and UUIDs when the
-  [checkstring](https://cran.r-project.org/package=checkstring) package is.
+- **Identity and account numbers** are checked against the schemes in
+  [idcheck](https://cran.r-project.org/package=idcheck). The CRAN release
+  covers Aadhaar, GSTIN, PAN, voter ID and Indian passport numbers.
+  US Social Security numbers, UK NHS numbers and payment cards require
+  [development idcheck](https://github.com/gojiplus/idcheck). Run
+  `idcheck::id_schemes()$scheme` to see what your installation supports.
+  [checkstring](https://cran.r-project.org/package=checkstring) checks
+  IBANs, MAC addresses and UUIDs.
 - **Phone numbers against numbering plans:** when the
-  [dialtone](https://github.com/gojiplus/dialtone) package is installed,
+  [dialtone](https://cran.r-project.org/package=dialtone) package is installed,
   numbers are checked against Google's libphonenumber metadata. Numbers
   written without a country code need the project's regions in
   `.piinata.yml`, such as `regions: [IN]`.

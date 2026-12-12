@@ -1,6 +1,6 @@
 Package: piinata
 Title: Find Personal Data in Research Files
-Version: 0.1.0.9000
+Version: 0.2.0
 Authors@R: 
     c(person("Gaurav", "Sood", , "gsood07@gmail.com", role = c("aut", "cre", "cph")),
       person("Google Inc.", role = "cph",
@@ -59,8 +59,5 @@ Imports:
     tibble,
     yaml
 Config/Needs/website: rmarkdown
-Remotes: 
-    gojiplus/dialtone,
-    gojiplus/idcheck
 Depends: 
     R (>= 4.5.0)

@@ -1,5 +1,8 @@
-# piinata (development version)
+# piinata 0.2.0
 
+* Scanning checks every candidate phone number, payment card, and IPv4
+  address in a cell. An invalid first candidate no longer hides later
+  matches from redaction. Each matching cell still counts once.
 * `pii_ignore_originals()` works with git built on MSYS, which prints
   repository paths as `/d/...` that R on Windows cannot open.
 * Google Inc. is credited as the copyright holder of the bundled postcode
