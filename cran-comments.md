@@ -1,7 +1,8 @@
 ## Test environments
 
 * macOS (local), R 4.6.0
-* GitHub Actions: Ubuntu (release, devel, oldrel-1), macOS (release), Windows (release)
+* win-builder, Windows Server 2022 x64, R-devel r91053 (2026-12-12 UTC)
+* Earlier GitHub Actions runs with GitHub dependencies: Ubuntu (release, devel, oldrel-1), macOS (release), Windows (release)
 
 ## R CMD check results
 
