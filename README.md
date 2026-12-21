@@ -1,4 +1,4 @@
-# piinata
+# piinata: find personal data in research files before you share them
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/gojiplus/piinata/actions/workflows/R-CMD-check.yml/badge.svg)](https://github.com/gojiplus/piinata/actions/workflows/R-CMD-check.yml)
