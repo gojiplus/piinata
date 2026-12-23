@@ -33,9 +33,11 @@ gliner_labels <- c("person", "location", "organization")
 #'
 #' @param model A GLiNER model on Hugging Face. The default is the
 #'   multilingual, Apache-2.0 licensed `urchade/gliner_multi_pii-v1`.
-#' @param threshold The weakest entity score that counts.
-#' @param values The most distinct values tagged per column.
-#' @param share The share of rows that decides a column.
+#' @param threshold Minimum entity score, from 0 to 1 inclusive.
+#' @param values Maximum number of distinct values to inspect per column.
+#'   Supply a positive whole number, such as 50.
+#' @param share Minimum share of rows needed for a decision, greater than 0
+#'   and at most 1. Use 0.5 for half the rows.
 #' @return The settings, invisibly. `use_gliner(FALSE)` turns the backend off.
 #' @export
 #' @examples
@@ -49,6 +51,20 @@ use_gliner <- function(model = "urchade/gliner_multi_pii-v1", threshold = 0.5, v
   if (isFALSE(model)) {
     rm(list = ls(gliner_state), envir = gliner_state)
     return(invisible(NULL))
+  }
+  if (!rlang::is_integerish(values, n = 1, finite = TRUE) ||
+        values < 1 || values > .Machine$integer.max) {
+    cli::cli_abort(c(
+      "{.arg values} must be a positive whole number.",
+      "i" = "Use {.code share = 0.5} to require half the rows."
+    ))
+  }
+  if (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) ||
+        threshold < 0 || threshold > 1) {
+    cli::cli_abort("{.arg threshold} must be a number between 0 and 1.")
+  }
+  if (!is.numeric(share) || length(share) != 1L || !is.finite(share) || share <= 0 || share > 1) {
+    cli::cli_abort("{.arg share} must be greater than 0 and at most 1.")
   }
   rlang::check_installed("reticulate", "to use GLiNER")
   # The multilingual models' tokenizer needs sentencepiece and protobuf, which

@@ -71,3 +71,35 @@ test_that("GLiNER tells people from places", {
   expect_equal(pii_scan(people, config = config)$confidence, "medium")
   expect_equal(nrow(pii_scan(places, config = config)), 0L)
 })
+
+test_that("GLiNER rejects invalid settings before loading a model", {
+  for (count in list(0.5, 2.9, 3 - 1e-9, 3 + 1e-9, 0, -1, NA, Inf, 2^31, c(1, 2), "2")) {
+    expect_error(use_gliner(values = count), "values")
+  }
+  for (fraction in list(-0.1, 1.1, NA, Inf, c(0, 1), "0.5")) {
+    expect_error(use_gliner(threshold = fraction), "threshold")
+    expect_error(use_gliner(share = fraction), "share")
+  }
+  expect_error(use_gliner(share = 0), "share")
+})
+
+test_that("the sample cap and vote share have distinct roles", {
+  skip_if_not_installed("reticulate")
+  on.exit(use_gliner(FALSE))
+  inspect <- function(values, labels, threshold) {
+    expect_identical(unlist(values, use.names = FALSE), c("Alpha", "Gamma"))
+    list(entity("person", 0L, 5L), list())
+  }
+  model <- list(GLiNER = list(from_pretrained = function(...) list(inference = inspect)))
+  local_mocked_bindings(
+    py_require = function(...) NULL, import = function(...) model, .package = "reticulate"
+  )
+  settings <- use_gliner(values = 2, share = 0.5)
+  expect_identical(settings$values, 2L)
+  expect_equal(settings$share, 0.5)
+  expect_error(use_gliner(values = 0.5), "share")
+  expect_identical(gliner_state$settings, settings)
+  field <- list(kind = "tabular", type = "character")
+  found <- gliner_review(field, list(), c("Alpha", "Beta", "Gamma"), c(1, 1, 1))
+  expect_equal(found[[1]]$share, 0.5)
+})

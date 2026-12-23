@@ -15,11 +15,13 @@ use_gliner(
 \item{model}{A GLiNER model on Hugging Face. The default is the
 multilingual, Apache-2.0 licensed \code{urchade/gliner_multi_pii-v1}.}
 
-\item{threshold}{The weakest entity score that counts.}
+\item{threshold}{Minimum entity score, from 0 to 1 inclusive.}
 
-\item{values}{The most distinct values tagged per column.}
+\item{values}{Maximum number of distinct values to inspect per column.
+Supply a positive whole number, such as 50.}
 
-\item{share}{The share of rows that decides a column.}
+\item{share}{Minimum share of rows needed for a decision, greater than 0
+and at most 1. Use 0.5 for half the rows.}
 }
 \value{
 The settings, invisibly. \code{use_gliner(FALSE)} turns the backend off.

@@ -1,3 +1,7 @@
+# piinata (development version)
+
+* `use_gliner()` checks the sample count, score threshold and required row share before loading Python.
+
 # piinata 0.2.0
 
 * Scanning checks every candidate phone number, payment card, and IPv4
